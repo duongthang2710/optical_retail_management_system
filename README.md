@@ -1,161 +1,175 @@
-# Backend Optical Retail Management System
+# Optical Retail Management System
 
-Backend Node.js Express cho he thong quan ly cua hang kinh. Hien tai repo da trien khai module Authentication theo chuan MVC voi CommonJS.
+Ứng dụng quản lý và bán lẻ kính mắt dạng full-stack, gồm backend Express/MySQL và frontend React/Vite. Project hiện có luồng mua hàng cho khách, trang quản trị cho staff/admin, thử kính ảo bằng camera và chatbot tư vấn sản phẩm dựa trên RAG.
+
+## Trạng thái hiện tại
+
+- Backend Node.js/Express theo hướng MVC, dùng CommonJS.
+- Database MySQL, truy cập qua Sequelize. Schema và dữ liệu mẫu nằm trong `backend/eyewear_db.sql`.
+- Frontend React 19 + Vite, dùng React Router, Axios, Tailwind CSS.
+- Xác thực bằng JWT access token và refresh token qua cookie.
+- Phân quyền `customer`, `staff`, `admin`.
+- Upload/static assets phục vụ qua `/uploads`.
+- Chatbot RAG gọi DeepSeek API và AI service Python nội bộ để embedding/rerank.
+- Chưa có test tự động thực sự: script `npm test` trong `backend` hiện chỉ báo `No tests configured`.
+
+## Tính năng chính
+
+### Khách hàng
+
+- Đăng ký, đăng nhập, đăng xuất, refresh token.
+- Quên mật khẩu, đặt lại mật khẩu bằng OTP, đổi mật khẩu.
+- Cập nhật hồ sơ cá nhân.
+- Xem danh sách sản phẩm, lọc/tìm kiếm/sắp xếp sản phẩm.
+- Xem chi tiết sản phẩm, biến thể màu, hình ảnh, model 3D nếu có.
+- Thử kính ảo bằng webcam với MediaPipe + Three.js.
+- Giỏ hàng cho khách chưa đăng nhập bằng `localStorage`.
+- Giỏ hàng tài khoản đăng nhập qua backend.
+- Hợp nhất giỏ hàng local sau khi đăng nhập.
+- Checkout, xem lịch sử đơn hàng, hủy đơn.
+- Quản lý địa chỉ.
+- Đánh giá/comment sản phẩm đã mua.
+- Chat với trợ lý tư vấn kính.
+
+### Staff/Admin
+
+- Đăng nhập khu vực quản trị.
+- Dashboard quản trị.
+- Quản lý sản phẩm và biến thể.
+- Quản lý danh mục, thương hiệu.
+- Quản lý mã giảm giá và gán/bỏ sản phẩm khỏi mã giảm giá.
+- Quản lý đơn hàng, cập nhật trạng thái, đánh dấu đã thanh toán.
+- Kiểm duyệt/xóa comment.
+- Admin có thêm quyền quản lý người dùng, đổi role, khóa/mở tài khoản.
 
 ## Tech Stack
 
+### Backend
+
 - Node.js
-- Express
-- dotenv
+- Express 5
+- Sequelize 6
+- MySQL/MySQL2
+- JWT
 - bcryptjs
-- jsonwebtoken
 - nodemailer
 - express-validator
 - cors
 - morgan
-- sequelize
-- mysql2
+- DeepSeek API
+- Python FastAPI AI service cho embedding/rerank
 
-## Dependencies
+### Frontend
 
-### Production Dependencies
+- React 19
+- Vite 8
+- React Router DOM 7
+- Axios
+- Tailwind CSS 4
+- Three.js
+- MediaPipe Tasks Vision
 
-| Thư viện            | Phiên bản | Mô tả                                                                     |
-| ------------------- | --------- | ------------------------------------------------------------------------- |
-| `express`           | ^5.2.1    | Web framework Node.js, cung cấp các API HTTP cơ bản                       |
-| `sequelize`         | ^6.37.8   | ORM (Object-Relational Mapping) cho Node.js, hỗ trợ các cơ sở dữ liệu SQL |
-| `mysql2`            | ^3.22.0   | MySQL client driver cho Node.js, cho phép kết nối đến database MySQL      |
-| `dotenv`            | ^17.4.2   | Tải biến môi trường từ file `.env` vào `process.env`                      |
-| `bcryptjs`          | ^3.0.3    | Hash mật khẩu an toàn với thuật toán bcrypt                               |
-| `jsonwebtoken`      | ^9.0.3    | Tạo và xác thực JWT (JSON Web Token) cho authentication                   |
-| `express-validator` | ^7.3.2    | Middleware để validate và sanitize dữ liệu request                        |
-| `nodemailer`        | ^8.0.5    | Gửi email qua SMTP, dùng cho OTP và khôi phục mật khẩu                    |
-| `cors`              | ^2.8.6    | Middleware hỗ trợ CORS (Cross-Origin Resource Sharing)                    |
-| `morgan`            | ^1.10.1   | HTTP request logger middleware                                            |
-
-### Development Dependencies
-
-| Thư viện  | Phiên bản | Mô tả                                                                     |
-| --------- | --------- | ------------------------------------------------------------------------- |
-| `nodemon` | ^3.1.14   | Tự động khởi động lại server khi code thay đổi (chỉ dùng khi development) |
-
-## Current Scope
-
-Da trien khai:
-
-- Authentication API: Register, Login, Logout, Refresh token, Forgot/Reset/Change password
-- Admin auth (login/logout/refresh/profile) — chấp nhận cả role `admin` và `staff`
-- Product/Category/Brand: CRUD (staff/admin) + list/detail (public)
-- Cart: dung bang `Orders` voi `status='Cart'` (add/update/remove/clear)
-- Address: CRUD dia chi cua user
-- Discount: CRUD (staff/admin) + gan/bo discount cho product
-- Order: checkout (cart -> order), list/detail/cancel cho user; staff/admin list, update status, mark paid
-- Comment / rating: CRUD review san pham (chi user da mua); staff/admin có thể xoá moderation
-- User management: list / cập nhật role / khoá–mở tài khoản (chỉ `admin`)
-
-### Roles
-
-| Role | Đăng nhập qua | Quyền chính |
-| --- | --- | --- |
-| `customer` | `POST /auth/login` | Mua hàng, đánh giá, quản lý profile/địa chỉ |
-| `staff` | `POST /admin/login` | Quản lý sản phẩm, danh mục, thương hiệu, mã giảm giá, đơn hàng, kiểm duyệt comment |
-| `admin` | `POST /admin/login` | Tất cả quyền của staff + quản lý người dùng (đổi role, khoá tài khoản) |
-
-API endpoints chinh:
+## Cấu trúc thư mục
 
 ```text
-Auth        : /auth/{register,login,logout,refresh-token,forgot-password,reset-password,change-password}
-Admin       : /admin/{login,logout,refresh-token,me}                                       (staff & admin)
-Users (mgmt): GET /admin/users; GET /admin/users/:id; PATCH /admin/users/:id/role,
-              PATCH /admin/users/:id/active                                                (admin only)
-Products    : GET /products?q=&category_id=&brand_id=&material=&shape=&color=&min_price=&max_price=&in_stock=&sort=newest|oldest|price_asc|price_desc|name_asc|name_desc&page=&limit=
-              GET /products/:id  ; GET /products/:id/related?limit=
-              POST|PUT|DELETE /products[/:id]   (staff/admin)
-              DELETE /products/:id/variants/:variantId  (staff/admin)
-Categories  : GET|POST|PUT|DELETE /categories[/...]                                        (write: staff/admin)
-Brands      : GET|POST|PUT|DELETE /brands[/...]                                            (write: staff/admin)
-Cart        : GET|POST|PUT|DELETE /cart[/items/:variantId]
-Addresses   : GET|POST|PUT|DELETE /addresses[/:id]                                         (auth)
-Discounts   : GET|POST|PUT|DELETE /discounts[/:id]; POST|DELETE /discounts/:id/products/:productId  (write: staff/admin)
-Orders      : POST /orders/checkout; GET /orders, /orders/:id; POST /orders/:id/cancel
-              Staff/Admin: GET /orders/admin/all, /orders/admin/:id;
-                           PATCH /orders/admin/:id/status, /orders/admin/:id/mark-paid
-Comments    : GET /variants/:variantId/comments, /comments/:id; POST|PUT|DELETE /comments[/:id] (auth)
+optical_retail_management_system/
+|-- backend/
+|   |-- ai-service/              # FastAPI service cho embedding/rerank
+|   |-- data/rag/                # Dataset JSONL cho chatbot RAG
+|   |-- scripts/                 # Script setup AI, build index, test chatbot
+|   |-- src/
+|   |   |-- config/
+|   |   |-- controllers/
+|   |   |-- middlewares/
+|   |   |-- models/
+|   |   |-- repositories/
+|   |   |-- routes/
+|   |   |-- services/
+|   |   |-- utils/
+|   |   `-- validators/
+|   |-- uploads/                 # Ảnh sản phẩm và model 3D
+|   |-- .env.example
+|   |-- eyewear_db.sql
+|   |-- package.json
+|   `-- server.js
+|-- frontend/
+|   |-- public/
+|   |-- src/
+|   |   |-- components/
+|   |   |-- context/
+|   |   |-- layouts/
+|   |   |-- pages/
+|   |   |-- services/
+|   |   `-- utils/
+|   |-- package.json
+|   `-- vite.config.js
+`-- README.md
 ```
 
-## Project Structure
+## Yêu cầu môi trường
 
-```text
-backend_optical_retail_management_system/
-|-- src/
-|   |-- controllers/
-|   |-- middlewares/
-|   |-- models/
-|   |-- routes/
-|   |-- utils/
-|   `-- validators/
-|-- .env.example
-|-- .gitattributes
-|-- .gitignore
-|-- package.json
-|-- package-lock.json
-|-- README.md
-`-- server.js
+- Node.js LTS mới, khuyến nghị Node.js 20+.
+- npm.
+- MySQL 8+ hoặc MariaDB tương thích.
+- Python 3.10+ nếu chạy chatbot AI service.
+- Browser hỗ trợ camera nếu dùng tính năng thử kính ảo.
+
+## Cài đặt nhanh
+
+### 1. Tạo database
+
+Tạo database MySQL, ví dụ:
+
+```sql
+CREATE DATABASE eyewear_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-## Setup
-
-### 1. Install dependencies
-
-Cài đặt tất cả dependencies:
+Import schema và seed:
 
 ```bash
+mysql -u root -p eyewear_db < backend/eyewear_db.sql
+```
+
+File SQL hiện tạo các bảng `Users`, `Address`, `User_Address`, `Categories`, `Brands`, `Products`, `Product_Variants`, `Discounts`, `Product_Discount`, `Orders`, `Product_Order`, `Comments` và dữ liệu mẫu.
+
+### 2. Cài backend
+
+```bash
+cd backend
 npm install
 ```
 
-Hoặc cài đặt từng thư viện riêng lẻ:
-
-```bash
-# Web framework
-npm install express
-
-# Database & ORM
-npm install sequelize mysql2
-
-# Authentication
-npm install bcryptjs jsonwebtoken
-
-# Utilities
-npm install dotenv cors morgan nodemailer express-validator
-
-# Development
-npm install --save-dev nodemon
-```
-
-### 2. Create environment file
-
-Copy `.env.example` thanh `.env`:
-
-```bash
-cp .env.example .env
-```
-
-Tren PowerShell:
+Tạo file `.env` từ file mẫu:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-### 3. Environment variables
+Hoặc trên macOS/Linux:
 
-`.env.example`:
+```bash
+cp .env.example .env
+```
+
+Cấu hình tối thiểu trong `backend/.env`:
 
 ```env
 PORT=3000
-JWT_ACCESS_SECRET=dev_access_secret_optical_retail_2026
-JWT_REFRESH_SECRET=dev_refresh_secret_optical_retail_2026
+CORS_ORIGIN=http://localhost:5173
+
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=eyewear_db
+
+JWT_ACCESS_SECRET=change_me_access_secret
+JWT_REFRESH_SECRET=change_me_refresh_secret
 ACCESS_TOKEN_EXPIRES_IN=15m
 REFRESH_TOKEN_EXPIRES_IN=7d
+REFRESH_TOKEN_COOKIE_NAME=refreshToken
+REFRESH_TOKEN_COOKIE_SAME_SITE=lax
+
 OTP_EXPIRES_IN_MINUTES=5
 SMTP_HOST=
 SMTP_PORT=587
@@ -164,26 +178,19 @@ SMTP_PASS=
 SMTP_FROM=
 ```
 
-Luu y:
-
-- Neu chua cau hinh SMTP, API quen mat khau van hoat dong.
-- OTP se duoc log ra terminal hoac file log de test local.
-
-## Run Project
-
-Chay development:
+Chạy backend:
 
 ```bash
 npm run dev
 ```
 
-Neu `nodemon` gap van de tren mot so moi truong Windows/sandbox, chay:
+Hoặc:
 
 ```bash
 npm start
 ```
 
-Base URL mac dinh:
+Backend mặc định chạy tại:
 
 ```text
 http://localhost:3000
@@ -195,259 +202,227 @@ Health check:
 GET /
 ```
 
-## Authentication APIs
-
-### 1. Register
-
-```http
-POST /auth/register
-```
-
-Body:
+Response mong đợi:
 
 ```json
 {
-    "fullName": "Nguyen Van A",
-    "email": "customer@example.com",
-    "phone": "+84912345678",
-    "password": "Password1",
-    "confirmPassword": "Password1"
+  "message": "Optical retail management API is running"
 }
 ```
 
-### 2. Login
+### 3. Cài frontend
 
-```http
-POST /auth/login
-```
-
-Body:
-
-```json
-{
-    "email": "customer@example.com",
-    "password": "Password1"
-}
-```
-
-### 3. Logout
-
-```http
-POST /auth/logout
-```
-
-Header:
-
-```text
-Authorization: Bearer <accessToken>
-```
-
-### 4. Refresh Token
-
-```http
-POST /auth/refresh-token
-```
-
-Cookie:
-
-```text
-refreshToken=<httpOnly_cookie>
-```
-
-Luu y:
-
-- API ho tro fallback nhan `refreshToken` trong body de tuong thich client cu.
-
-### 5. Forgot Password
-
-```http
-POST /auth/forgot-password
-```
-
-Body:
-
-```json
-{
-    "email": "customer@example.com"
-}
-```
-
-### 6. Reset Password
-
-```http
-POST /auth/reset-password
-```
-
-Body:
-
-```json
-{
-    "email": "customer@example.com",
-    "otp": "123456",
-    "newPassword": "Password2"
-}
-```
-
-### 7. Change Password
-
-```http
-POST /auth/change-password
-```
-
-Header:
-
-```text
-Authorization: Bearer <accessToken>
-```
-
-Body:
-
-```json
-{
-    "currentPassword": "Password2",
-    "newPassword": "Password3"
-}
-```
-
-## Validation Rules
-
-- Email phai dung dinh dang
-- Password toi thieu 8 ky tu
-- Confirm password phai khop password
-- Phone chi chap nhan so di dong Viet Nam
-    - `0xxxxxxxxx`
-    - `84xxxxxxxxx`
-    - `+84xxxxxxxxx`
-- OTP gom 6 chu so
-
-## Auth Notes
-
-- Du lieu user duoc luu trong MySQL thong qua Sequelize.
-- Refresh token va OTP reset password hien tai duoc luu in-memory tai repository layer.
-- Khi restart server, OTP va refresh token se bi reset.
-- Moi user chi co 1 refresh token active tai mot thoi diem.
-- Sau `logout`, `reset-password`, `change-password`, refresh token cu se mat hieu luc.
-
-## Common Responses
-
-Success:
-
-```json
-{
-    "message": "..."
-}
-```
-
-Error:
-
-```json
-{
-    "message": "Noi dung loi"
-}
-```
-
-Status codes chinh:
-
-- `200` success
-- `201` created
-- `400` invalid input
-- `401` unauthorized or invalid token
-- `404` user not found
-- `409` email already exists
-- `500` internal server error
-
-## Quick Test Flow
-
-1. `POST /auth/register`
-2. `POST /auth/login`
-3. `POST /auth/refresh-token`
-4. `POST /auth/logout`
-5. `POST /auth/forgot-password`
-6. Lay OTP trong terminal hoac log
-7. `POST /auth/reset-password`
-8. `POST /auth/change-password`
-
-## RAG Chatbot
-
-Chatbot tu van ban kinh da duoc tich hop vao backend theo MVC:
-
-- Route: `POST /api/chatbot/chat`
-- Controller: `src/controllers/chatbotController.js`
-- Services: `src/services/chatbotService.js`, `retrievalService.js`, `embeddingService.js`, `rerankService.js`
-- AI service Python: `ai-service/`
-- Du lieu RAG: `data/rag/rag_chunks.jsonl`
-
-### Setup lan dau sau khi clone
-
-1. Cai Node packages:
+Mở terminal khác:
 
 ```bash
+cd frontend
 npm install
 ```
 
-2. Tao file `.env` tu `.env.example`, sau do dien `DEEPSEEK_API_KEY`.
+Tạo `frontend/.env.local`:
 
-3. Cai Python AI service dependencies:
-
-```bash
-npm run chatbot:setup-ai
+```env
+VITE_API_URL=http://localhost:3000
 ```
 
-Lenh nay se tao `ai-service/.venv` va cai cac package trong `ai-service/requirements.txt`.
-
-### Chay chatbot local
-
-Mo terminal 1:
-
-```bash
-npm run chatbot:ai
-```
-
-Mo terminal 2 de build vector index:
-
-```bash
-npm run chatbot:index
-```
-
-Lenh nay doc `data/rag/rag_chunks.jsonl` va tao `data/rag/vector_index.json`.
-Khong commit file index nay vi co the build lai tu JSONL.
-
-Mo terminal 3 de chay backend:
+Chạy frontend:
 
 ```bash
 npm run dev
 ```
 
-Test API:
+Vite thường chạy tại:
 
 ```text
+http://localhost:5173
+```
+
+## Scripts
+
+### Backend
+
+Chạy trong thư mục `backend/`.
+
+| Lệnh | Mô tả |
+| --- | --- |
+| `npm run dev` | Chạy Express bằng nodemon |
+| `npm start` | Chạy Express bằng Node |
+| `npm run chatbot:setup-ai` | Tạo Python venv và cài dependencies cho AI service |
+| `npm run chatbot:ai` | Chạy AI service embedding/rerank |
+| `npm run chatbot:index` | Build `data/rag/vector_index.json` từ `data/rag/rag_chunks.jsonl` |
+| `npm run chatbot:test` | Gửi bộ câu hỏi test chatbot |
+| `npm test` | Hiện chưa có test tự động |
+
+### Frontend
+
+Chạy trong thư mục `frontend/`.
+
+| Lệnh | Mô tả |
+| --- | --- |
+| `npm run dev` | Chạy Vite dev server |
+| `npm run build` | Build production |
+| `npm run preview` | Preview bản build |
+| `npm run lint` | Chạy ESLint |
+
+## Tài khoản và phân quyền
+
+| Role | Đăng nhập qua | Quyền chính |
+| --- | --- | --- |
+| `customer` | `/auth/login` | Mua hàng, quản lý profile/địa chỉ/giỏ hàng/đơn hàng, đánh giá sản phẩm |
+| `staff` | `/admin/login` | Quản lý catalog, mã giảm giá, đơn hàng, comment |
+| `admin` | `/admin/login` | Toàn bộ quyền staff và quản lý người dùng |
+
+Seed SQL hiện có tài khoản staff:
+
+```text
+email: staff@mail.com
+password: Staff@123
+```
+
+Với khách hàng, có thể đăng ký tài khoản mới từ UI hoặc API `/auth/register`.
+
+## Frontend Routes
+
+### Public/customer
+
+```text
+/
+/login
+/register
+/forgot-password
+/reset-password
+/products
+/products/:id
+/cart
+/checkout
+/my-account
+```
+
+### Admin
+
+```text
+/admin
+/admin/products
+/admin/products/new
+/admin/products/:id/edit
+/admin/orders
+/admin/users
+/admin/categories
+/admin/brands
+/admin/discounts
+```
+
+## API chính
+
+Base URL backend mặc định:
+
+```text
+http://localhost:3000
+```
+
+| Nhóm | Endpoint chính |
+| --- | --- |
+| Health | `GET /` |
+| Static uploads | `GET /uploads/<file>` |
+| Auth customer | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `POST /auth/refresh-token`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/change-password`, `PUT /auth/profile`, `PUT /auth/me` |
+| Auth admin/staff | `POST /admin/login`, `POST /admin/refresh-token`, `POST /admin/logout`, `GET /admin/me` |
+| User management | `GET /admin/users`, `GET /admin/users/:id`, `PATCH /admin/users/:id/role`, `PATCH /admin/users/:id/active` |
+| Products | `GET /products`, `GET /products/:productId`, `GET /products/:productId/related`, `POST /products`, `PUT /products/:productId`, `DELETE /products/:productId`, `DELETE /products/:productId/variants/:variantId` |
+| Categories | `GET /categories`, `GET /categories/:id`, `POST /categories`, `PUT /categories/:id`, `DELETE /categories/:id` |
+| Brands | `GET /brands`, `GET /brands/:id`, `POST /brands`, `PUT /brands/:id`, `DELETE /brands/:id` |
+| Cart | `GET /cart`, `POST /cart/items`, `PUT /cart/items/:variantId`, `DELETE /cart/items/:variantId`, `DELETE /cart` |
+| Addresses | `GET /addresses`, `GET /addresses/:id`, `POST /addresses`, `PUT /addresses/:id`, `DELETE /addresses/:id` |
+| Discounts | `GET /discounts`, `GET /discounts/:id`, `POST /discounts`, `PUT /discounts/:id`, `DELETE /discounts/:id`, `POST /discounts/:id/products/:productId`, `DELETE /discounts/:id/products/:productId` |
+| Orders | `POST /orders/checkout`, `GET /orders`, `GET /orders/:id`, `POST /orders/:id/cancel`, `GET /orders/admin/all`, `GET /orders/admin/:id`, `PATCH /orders/admin/:id/status`, `PATCH /orders/admin/:id/mark-paid` |
+| Comments | `GET /variants/:variantId/comments`, `GET /comments/:id`, `POST /comments`, `PUT /comments/:id`, `DELETE /comments/:id` |
+| Chatbot | `POST /api/chatbot/chat` |
+
+Các endpoint ghi dữ liệu cho catalog/discount/order admin cần token của `staff` hoặc `admin`. Các endpoint giỏ hàng, địa chỉ, checkout, đổi mật khẩu cần token đăng nhập.
+
+## Chatbot RAG
+
+Chatbot gồm 3 phần:
+
+- Backend route: `POST /api/chatbot/chat`.
+- Dữ liệu RAG: `backend/data/rag/rag_chunks.jsonl`.
+- AI service Python: `backend/ai-service/`, cung cấp `/embed` và `/rerank`.
+
+Cấu hình thêm trong `backend/.env` nếu chạy chatbot:
+
+```env
+DEEPSEEK_API_KEY=
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-chat
+
+RAG_CHUNKS_PATH=data/rag/rag_chunks.jsonl
+RAG_INDEX_PATH=data/rag/vector_index.json
+RAG_TEST_QUESTIONS_PATH=data/rag/test_questions.jsonl
+
+EMBEDDING_API_URL=http://localhost:8001/embed
+RERANK_API_URL=http://localhost:8001/rerank
+USE_RERANK=false
+
+AI_SERVICE_DIR=ai-service
+AI_SERVICE_HOST=127.0.0.1
+AI_SERVICE_PORT=8001
+
+RAG_TOP_K=5
+RAG_MIN_SCORE=0.3
+```
+
+Thiết lập lần đầu:
+
+```bash
+cd backend
+npm run chatbot:setup-ai
+```
+
+Chạy chatbot local:
+
+```bash
+cd backend
+npm run chatbot:ai
+```
+
+Mở terminal khác để build vector index:
+
+```bash
+cd backend
+npm run chatbot:index
+```
+
+Sau đó chạy backend:
+
+```bash
+cd backend
+npm run dev
+```
+
+Test API:
+
+```http
 POST http://localhost:3000/api/chatbot/chat
 Content-Type: application/json
 ```
 
 ```json
 {
-    "message": "Gong kinh duoc bao hanh bao lau?"
+  "message": "Gọng kính nào phù hợp để đi nắng?"
 }
 ```
 
-Test bang script:
+Lưu ý: lần đầu chạy AI service có thể tải model về máy, nên sẽ mất thời gian và cần kết nối mạng.
 
-```bash
-npm run chatbot:test
-```
+## Ghi chú vận hành
 
-### Ghi chu chatbot
+- Không commit `.env`, `.env.local`, `node_modules`, `dist`, `backend/ai-service/.venv`.
+- Không commit `backend/data/rag/vector_index.json` vì có thể build lại.
+- Nếu frontend bị lỗi CORS khi gọi API, kiểm tra `CORS_ORIGIN` trong `backend/.env`; với Vite dev thường cần `http://localhost:5173`.
+- Frontend đang đọc API base URL từ `VITE_API_URL`, fallback là `http://localhost:3000`.
+- Access token được frontend lưu trong `localStorage` với key `accessToken`.
+- Thông tin user được lưu trong `localStorage` với key `user`.
+- Refresh token được gửi qua cookie, request Axios bật `withCredentials`.
+- Tính năng thử kính ảo cần camera và các file model 3D/image trong `backend/uploads`.
+- Một số dữ liệu seed và assets hiện chỉ phục vụ demo/local development.
 
-- Khong can Docker/Qdrant cho ban tich hop backend hien tai.
-- `USE_RERANK=false` thi backend chi dung vector search local.
-- Neu bat `USE_RERANK=true`, AI service trong `ai-service/` da co san endpoint `/rerank`.
-- Lan dau chay AI service co the mat thoi gian vi model `BAAI/bge-m3` va `BAAI/bge-reranker-v2-m3` duoc tai ve.
-
-## Git Notes
-
-- Khong commit `.env`
-- Khong commit `node_modules`
-- Khong commit `ai-service/.venv`
-- Khong commit `data/rag/vector_index.json`
-- Repo da co `.gitignore` va `.gitattributes` de giu working tree sach va line endings on dinh
+## Khoiwashere
